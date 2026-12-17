@@ -1,0 +1,112 @@
+{# Seção "Poderes e traços próprios" do editor. Fica fora do formulário principal: cada formulário daqui
+   grava sozinho, na hora, sem recalcular a planilha (rota alterar_proprios). #}
+
+{% macro campo(nome, rotulo, valor, prefixo, obrigatorio=False, longo=False) %}
+<label for="{{ prefixo }}-{{ nome }}"><span>{{ rotulo }}</span>
+  {%- if longo %}
+  <textarea id="{{ prefixo }}-{{ nome }}" name="{{ nome }}" maxlength="{{ limites[nome] }}" rows="5">{{ valor or "" }}</textarea>
+  {%- else %}
+  <input type="text" id="{{ prefixo }}-{{ nome }}" name="{{ nome }}" maxlength="{{ limites[nome] }}" value="{{ valor or '' }}"{{ ' required' if obrigatorio }}>
+  {%- endif %}
+</label>
+{% endmacro %}
+
+{% macro campos_poder(x, prefixo, criado=True) %}
+  {{ campo("nome", "Nome", x.nome, prefixo, obrigatorio=True) }}
+  {% if criado %}{{ campo("fonte", "Fonte (livro, mestre, classe...)", x.fonte, prefixo) }}{% endif %}
+  {{ campo("pre_requisitos", "Pré-requisitos", x.pre_requisitos, prefixo) }}
+  {{ campo("regra", "Regra", x.regra, prefixo, longo=True) }}
+  {% if criado %}
+  <label class="marca" for="{{ prefixo }}-ativo">
+    <input type="hidden" name="ativo" value="0">
+    <input type="checkbox" id="{{ prefixo }}-ativo" name="ativo" value="1"{{ ' checked' if x.ativo }}>
+    <span>Ativo</span>
+  </label>
+  {% endif %}
+{% endmacro %}
+
+{% macro campos_traco(x, prefixo) %}
+  {{ campo("nome", "Nome", x.nome, prefixo, obrigatorio=True) }}
+  {{ campo("texto", "Descrição", x.texto, prefixo, longo=True) }}
+{% endmacro %}
+
+{# Botão principal primeiro: Enter num campo de texto aciona ele, nunca o de apagar #}
+{% macro formulario(tipo, acao, botao, id=none, chave=none, secundaria=none, rotulo_secundaria=none) %}
+<form class="form-proprio" method="post" action="{{ url_for('alterar_proprios', id=ficha_id) }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="tipo" value="{{ tipo }}">
+  {% if id %}<input type="hidden" name="id" value="{{ id }}">{% endif %}
+  {% if chave is not none %}<input type="hidden" name="chave" value="{{ chave }}">{% endif %}
+  {{ caller() }}
+  <div class="acoes-proprio">
+    <button name="acao" value="{{ acao }}">{{ botao }}</button>
+    {% if secundaria %}<button class="link" name="acao" value="{{ secundaria }}" formnovalidate>{{ rotulo_secundaria }}</button>{% endif %}
+  </div>
+</form>
+{% endmacro %}
+
+{% macro criados(tipo, itens, titulo, vazio, novo) %}
+<h3>{{ titulo }}</h3>
+{% for x in itens %}
+<details class="item-proprio">
+  <summary><strong>{{ x.nome }}</strong> <span class="selo">Próprio</span>{% if tipo == "poder" and not x.ativo %} <span class="selo">Inativo</span>{% endif %}</summary>
+  {% call formulario(tipo, "salvar", "Salvar", id=x.id, secundaria="excluir", rotulo_secundaria="Apagar") %}
+    {% if tipo == "poder" %}{{ campos_poder(x, "p-" ~ x.id) }}{% else %}{{ campos_traco(x, "t-" ~ x.id) }}{% endif %}
+  {% endcall %}
+</details>
+{% else %}<p class="nota">{{ vazio }}</p>{% endfor %}
+<details class="item-proprio novo">
+  <summary>+ {{ novo }}</summary>
+  {% call formulario(tipo, "criar", novo) %}
+    {% if tipo == "poder" %}{{ campos_poder({"ativo": True}, "novo-poder") }}{% else %}{{ campos_traco({}, "novo-traco") }}{% endif %}
+  {% endcall %}
+</details>
+{% endmacro %}
+
+{% macro reescrever(tipo, itens, titulo) %}
+{% if itens %}
+<h3>{{ titulo }}</h3>
+{% for e in itens %}{% set x, o = e.atual, e.original %}
+<details class="item-proprio">
+  <summary><strong>{{ x.nome }}</strong>{% if e.editado %} <span class="selo">Texto editado</span>{% endif %}</summary>
+  {% call formulario(tipo, "editar", "Salvar texto", chave=e.chave,
+                     secundaria="restaurar" if e.editado, rotulo_secundaria="Restaurar o texto original") %}
+    {% if tipo == "poder" %}{{ campos_poder(x, "ep-" ~ loop.index, criado=False) }}{% else %}{{ campos_traco(x, "et-" ~ loop.index) }}{% endif %}
+  {% endcall %}
+  {% if e.editado %}
+  <details class="original">
+    <summary>Texto original</summary>
+    <p><strong>{{ o.nome }}</strong></p>
+    {% if o.pre_requisitos %}<p><b>Pré-requisitos:</b> {{ o.pre_requisitos }}</p>{% endif %}
+    {% if o.regra or o.texto %}<p>{{ o.regra or o.texto }}</p>{% endif %}
+  </details>
+  {% endif %}
+</details>
+{% endfor %}
+{% endif %}
+{% endmacro %}
+
+<section class="secao proprios" id="secao-proprios">
+  <h2>Poderes e traços próprios</h2>
+  <p class="nota">Crie poderes e traços raciais que não estão no catálogo da planilha, ou reescreva o texto dos que vieram dela. Só o texto muda: bônus numéricos continuam na seção <a href="#secao-ajustes">Ajustes</a>. Cada formulário daqui salva na hora, sem recalcular, e nada disto vai para a planilha baixada.</p>
+
+  {{ criados("poder", proprios.poderes, "Poderes criados", "Nenhum poder criado.", "Criar poder") }}
+  {{ criados("traco", proprios.tracos, "Traços raciais criados", "Nenhum traço racial criado.", "Criar traço racial") }}
+  {{ reescrever("poder", editaveis.poder, "Texto dos poderes escolhidos") }}
+  {{ reescrever("traco", editaveis.traco, "Texto dos traços da raça") }}
+
+  {% if orfas %}
+  <h3>Edições guardadas sem item na ficha</h3>
+  <p class="nota">Textos reescritos de poderes ou traços que saíram da ficha (troca de raça, poder removido). Voltam a valer se o item voltar.</p>
+  <ul class="orfas">{% for tipo, chave in orfas %}
+    <li>{{ "Poder" if tipo == "poder" else "Traço" }}: {{ chave }}
+      <form class="em-linha" method="post" action="{{ url_for('alterar_proprios', id=ficha_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="tipo" value="{{ tipo }}">
+        <input type="hidden" name="chave" value="{{ chave }}">
+        <button class="link" name="acao" value="restaurar">Apagar edição</button>
+      </form>
+    </li>
+  {% endfor %}</ul>
+  {% endif %}
+</section>

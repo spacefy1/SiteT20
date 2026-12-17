@@ -13,13 +13,16 @@
 
 {% macro cartao(p, editor=False) %}
 {%- set inativo = p.ativo is sameas false %}
-<article class="poder{{ ' inativo' if inativo }}">
-  <p class="poder-cab"><strong>{{ p.nome or p.opcao }}</strong>{% if inativo %} <span class="selo">Inativo</span>{% endif %}</p>
+<article class="poder{{ ' inativo' if inativo }}{{ ' proprio' if p.proprio }}{{ ' editado' if p.editado }}">
+  <p class="poder-cab"><strong>{{ p.nome or p.opcao }}</strong>{% if inativo %} <span class="selo">Inativo</span>{% endif %}
+    {%- if p.proprio %} <span class="selo">Próprio</span>{% elif p.editado %} <span class="selo">Texto editado</span>{% endif %}</p>
+  {% if p.livro or p.nivel_minimo is number or (p.nivel_na_ficha and not editor) %}
   <p class="meta">
     {%- if p.livro %}{{ p.livro }}{% if p.pagina is not none %}, p. {{ p.pagina }}{% endif %}{% endif %}
     {%- if p.nivel_minimo is number %}{{ " · " if p.livro }}nível mínimo {{ p.nivel_minimo }}{% endif %}
     {%- if p.nivel_na_ficha and not editor %} · escolhido no {{ p.nivel_na_ficha|replace("N", "nível ") }}{% endif %}
   </p>
+  {% endif %}
   {% if p.pre_requisitos %}<p class="prereq"><b>Pré-requisitos:</b> {{ p.pre_requisitos }}</p>{% endif %}
   {% if p.regra %}{{ regra(p.regra, editor) }}{% endif %}
   {% if p.aviso %}<p class="aviso-poder{{ ' problema' if p.aviso is aviso_problema }}">{{ p.aviso }}</p>

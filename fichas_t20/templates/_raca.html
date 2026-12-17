@@ -12,8 +12,9 @@
 {% endmacro %}
 
 {% macro traco(t) %}
-<article class="poder traco">
-  <p class="poder-cab"><strong>{{ t.nome }}</strong></p>
+<article class="poder traco{{ ' proprio' if t.proprio }}{{ ' editado' if t.editado }}">
+  <p class="poder-cab"><strong>{{ t.nome }}</strong>
+    {%- if t.proprio %} <span class="selo">Próprio</span>{% elif t.editado %} <span class="selo">Texto editado</span>{% endif %}</p>
   {% if t.texto %}{{ regra(t.texto) }}{% endif %}
 </article>
 {% endmacro %}
@@ -29,7 +30,7 @@
 
 {% macro cartoes(r) %}
 <div class="poderes">
-  {{ cabecalho(r) }}
+  {% if r.nome %}{{ cabecalho(r) }}{% endif %}
   {% for t in r.tracos %}{{ traco(t) }}{% endfor %}
   {% for e in r.escolhas %}{{ escolha(e) }}{% endfor %}
 </div>

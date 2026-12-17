@@ -33,7 +33,8 @@ def _conectar():
             ficha_id INTEGER PRIMARY KEY REFERENCES fichas(id), numero INTEGER NOT NULL,
             mensagens TEXT NOT NULL, confusao INTEGER);""")
         for tabela, coluna, tipo in (("fichas", "dono_id", "INTEGER"), ("rolagens", "usuario_id", "INTEGER"),  # usuários
-                                     ("fichas", "entradas", "TEXT"), ("fichas", "atualizada_em", "TEXT")):  # editor
+                                     ("fichas", "entradas", "TEXT"), ("fichas", "atualizada_em", "TEXT"),  # editor
+                                     ("fichas", "proprios", "TEXT")):  # poderes e traços próprios (proprios.py)
             if coluna not in {c["name"] for c in con.execute(f"PRAGMA table_info({tabela})")}:
                 con.execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
         yield con
@@ -129,6 +130,28 @@ def entradas(ficha_id):
     """Células editadas da ficha ({"PJ!B3": "Kael", ...}), ou None em fichas antigas (só `dados`)."""
     with _conectar() as con:
         return _entradas(con, ficha_id)
+
+
+def proprios(ficha_id):
+    """Poderes e traços próprios da ficha (formato em proprios.py); {} quando não há nenhum."""
+    with _conectar() as con:
+        l = con.execute("SELECT proprios FROM fichas WHERE id = ?", (ficha_id,)).fetchone()
+    return json.loads(l["proprios"]) if l and l["proprios"] else {}
+
+
+def alterar_proprios(ficha_id, alterar):
+    """Aplica `alterar(proprios)` (muda o dict no lugar) e grava numa transação, sem recalcular a planilha.
+
+    Devolve o que `alterar` devolver; se ele levantar erro, nada é gravado.
+    """
+    with _conectar() as con:
+        con.execute("BEGIN IMMEDIATE")
+        l = con.execute("SELECT proprios FROM fichas WHERE id = ?", (ficha_id,)).fetchone()
+        p = json.loads(l["proprios"]) if l["proprios"] else {}
+        resultado = alterar(p)
+        con.execute("UPDATE fichas SET proprios = ?, atualizada_em = CURRENT_TIMESTAMP WHERE id = ?",
+                    (_json(p), ficha_id))
+    return resultado
 
 
 class Recurso(NamedTuple):

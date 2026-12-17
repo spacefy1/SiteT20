@@ -198,6 +198,22 @@ input:not([type=file]):not([type=hidden]), select { padding: .55rem .7rem; backg
 .mais-linhas summary { cursor: pointer; color: var(--suave); }
 .salvar-fixo { position: sticky; bottom: 0; display: flex; align-items: center; gap: 1.25rem; padding: .9rem 0; background: var(--fundo); border-top: 1px solid var(--linha); z-index: 4; }
 
+/* Poderes e traços próprios (editor) */
+textarea { padding: .55rem .7rem; background: var(--painel); border: 1px solid var(--linha); border-radius: .4rem; color: var(--texto); font: inherit; resize: vertical; }
+.item-proprio { margin: 0 0 .6rem; padding: .55rem .9rem; background: var(--painel); border-left: 3px solid var(--latao); border-radius: .25rem; }
+.item-proprio > summary { cursor: pointer; }
+.item-proprio.novo { background: none; border: 1px dashed var(--linha); border-left-width: 3px; }
+.item-proprio input:not([type=hidden]):not([type=checkbox]), .item-proprio textarea { width: 100%; min-width: 0; background: var(--fundo); }
+.form-proprio { display: grid; gap: .75rem; max-width: 48rem; margin: .75rem 0 .25rem; }
+.form-proprio label.marca { display: flex; align-items: center; gap: .5rem; }
+.form-proprio input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--latao); }
+.acoes-proprio { display: flex; align-items: center; gap: 1.25rem; }
+.item-proprio .original { margin-top: .5rem; color: var(--suave); white-space: pre-line; }
+.item-proprio .original summary { cursor: pointer; }
+.orfas form.em-linha { display: inline; margin-left: .75rem; }
+.poder.proprio .regra, .poder.editado .regra { white-space: pre-line; }
+.poder.proprio { border-left-style: dashed; }
+
 /* PV temporário */
 .pv-temp { --cor: #e8a39b; margin-top: -.5rem; }
 .pv-temp .rotulo span { color: var(--suave); }

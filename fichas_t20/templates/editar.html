@@ -107,6 +107,7 @@
 
 <nav class="indice-secoes" aria-label="Seções do editor">
   {% for titulo, _ in secoes %}<a href="#secao-{{ titulo|ancora }}">{{ titulo }}</a>{% endfor %}
+  <a href="#secao-proprios">Poderes e traços próprios</a>
 </nav>
 
 {% if erros %}
@@ -151,6 +152,9 @@
         </div>
       {% endif %}
     {% endfor %}
+    {% if titulo in ("Raça", "Poderes") %}
+    <p class="nota"><a href="#secao-proprios">{{ "Criar um traço racial ou reescrever o texto de um traço da raça" if titulo == "Raça" else "Criar um poder fora do catálogo ou reescrever o texto de um poder escolhido" }}</a></p>
+    {% endif %}
   </section>
   {% endfor %}
   {% for id, opcoes in datalists.items() %}
@@ -165,6 +169,8 @@
     <span class="nota">Só os campos alterados são enviados.</span>
   </div>
 </form>
+
+{% include "_proprios.html" %}
 
 <section class="secao zona-perigo" aria-labelledby="titulo-perigo">
   <h2 id="titulo-perigo">Zona de perigo</h2>

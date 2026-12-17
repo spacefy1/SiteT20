@@ -193,7 +193,7 @@
     </section>
 
     {% set poderes = f.poderes or [] %}
-    {% set raca = f.raca_detalhe if f.raca_detalhe and f.raca_detalhe.nome else none %}
+    {% set raca = f.raca_detalhe if f.raca_detalhe and (f.raca_detalhe.nome or f.raca_detalhe.tracos) else none %}
     {% if raca or f.racial_origem or poderes %}
     <section class="secao" id="habilidades">
       <h2>Habilidades e poderes</h2>

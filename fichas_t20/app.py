@@ -17,6 +17,7 @@ import db
 import efeitos
 import modelo
 import motor
+import proprios
 from auth import login_obrigatorio, mestre_obrigatorio, usuario_atual
 
 app = Flask(__name__)
@@ -215,6 +216,7 @@ def _nomes_equipamento(f):
 
 def _ficha_com_efeitos(id):
     f, ativas, itens, turno = db.estado_da_ficha(id)
+    f = proprios.aplicar(f, db.proprios(id))  # poderes e traços próprios: só texto, por cima do recálculo
     return efeitos.calcular(f, ativas, itens, turno["confusao"]), ativas, itens, turno
 
 
@@ -316,6 +318,13 @@ def _validar_escolhas(entradas, mudancas, erros):
             erros[endereco] = str(e)
 
 
+def _contexto_proprios(id, f):
+    """Seção "Poderes e traços próprios" do editor. `f` são os dados sem os próprios (o que veio da planilha)."""
+    p = proprios.completar(db.proprios(id))
+    return dict(proprios=p, orfas=proprios.orfas(f, p), editaveis={t: proprios.editaveis(f, p, t) for t in proprios.TIPOS},
+                limites=proprios.LIMITES)
+
+
 def _linhas_de_escolha(f):
     return [e["linha"] for e in (f.get("raca_detalhe") or {}).get("escolhas", []) if e.get("rotulo")]
 
@@ -353,8 +362,28 @@ def editar(id):
                 flash("Ficha salva e recalculada." if mudancas else "Nada mudou na ficha.", "ok")
                 return redirect(url_for("ficha", id=id), code=303)
         enviados = {k: request.form.getlist(k)[-1] for k in request.form if k != "csrf"}
-    return render_template("editar.html", f=f, ficha_id=id, erros=erros,
+    return render_template("editar.html", f=f, ficha_id=id, erros=erros, **_contexto_proprios(id, f),
                            **_contexto_editor(f, entradas, enviados)), (400 if erros else 200)
+
+
+ACOES_PROPRIOS = ("criar", "salvar", "excluir", "editar", "restaurar")
+
+
+@app.post("/ficha/<int:id>/proprios")
+@login_obrigatorio
+def alterar_proprios(id):
+    """Cria, reescreve ou apaga um poder ou traço racial próprio. Só texto: grava sem recalcular a planilha."""
+    f, _, _ = _ficha_visivel(id)
+    tipo, acao = request.form.get("tipo"), request.form.get("acao")
+    if tipo not in proprios.TIPOS or acao not in ACOES_PROPRIOS:
+        abort(400, "Ação inválida.")
+    try:
+        mensagem = db.alterar_proprios(id, lambda p: proprios.executar(p, f, tipo, acao, request.form))
+    except proprios.ErroProprio as e:
+        flash(str(e), "erro")
+    else:
+        flash(mensagem, "ok")
+    return redirect(url_for("editar", id=id) + "#secao-proprios", code=303)
 
 
 @app.get("/poderes/descricao")

@@ -46,6 +46,14 @@
     });
   });
 
+  // Poderes e traços próprios salvam à parte: avisa se o formulário principal tem mudanças ainda não salvas.
+  document.querySelectorAll("form.form-proprio").forEach((f) => {
+    f.addEventListener("submit", (e) => {
+      const pendente = [...form.querySelectorAll("[data-orig]")].some((el) => !el.disabled && valor(el) !== el.dataset.orig);
+      if (pendente && !confirm("Há mudanças no editor que ainda não foram salvas e vão se perder. Continuar mesmo assim?")) e.preventDefault();
+    });
+  });
+
   let espera;
   form.querySelectorAll("input[data-busca]").forEach((el) => {
     el.addEventListener("input", () => {
